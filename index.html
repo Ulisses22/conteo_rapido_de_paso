@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conteo rápido de paso</title>
+<style>
+:root {
+  --bg: #f9fafb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --border: #e5e7eb;
+  --accent: #2563eb;
+  --danger: #dc2626;
+  --muted: #6b7280;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: Inter, system-ui, Segoe UI, Roboto, Arial;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wrap {
+  margin: 0 auto;
+  padding: 4px;
+  max-width: 1200px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+h1 {
+  font-size: 22px;
+  margin: 0;
+  color: var(--accent);
+}
+
+.small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 14px;
+}
+
+.panel {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  border: 1px solid var(--border);
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+  padding: 14px;
+  transition: 0.15s;
+  margin: 3px;
+  width: 100%;
+  box-sizing: border-box;
+}
+button:hover { opacity: 0.9; }
+
+.btn-pass { background: var(--accent); color: white; font-size: 20px; margin-bottom: 10px; }
+.btn-m { background: #3b82f6; color: white; }
+.btn-f { background: #ec4899; color: white; }
+.btn-j { background: #f59e0b; color: white; }
+.btn-a { background: #8b5cf6; color: white; }
+.btn-ghost { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--danger); color: white; }
+
+input {
+  background: white;
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--text);
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 15px;
+}
+
+.summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.tile {
+  background: #f3f4f6;
+  border-radius: 8px;
+  padding: 8px;
+  min-width: 90px;
+  text-align: center;
+  flex: 1;
+}
+
+.counter { font-size: 18px; font-weight: 600; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 13px;
+  word-wrap: break-word;
+  table-layout: fixed;
+}
+
+th, td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  text-align: left;
+}
+
+tfoot td {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* === MOBILE OPTIMIZATION === */
+@media (max-width: 880px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  h1 {
+    font-size: 20px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  button {
+    font-size: 15px;
+    padding: 12px;
+  }
+
+  .btn-pass {
+    font-size: 18px;
+    padding: 14px;
+  }
+
+  /* Botones de sexo y edad: dos columnas por fila */
+  .big-buttons > div {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .summary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tile {
+    min-width: auto;
+    width: 100%;
+  }
+
+  input {
+    font-size: 14px;
+    padding: 10px;
+  }
+
+  table {
+    width: 100%;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  th, td {
+    padding: 8px 6px;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}
+
+/* === EXTRA SMALL DEVICES (<= 480px) === */
+@media (max-width: 480px) {
+  body {
+    font-size: 15px;
+  }
+
+  h1 {
+    font-size: 18px;
+  }
+
+  button {
+    font-size: 14px;
+    padding: 10px;
+  }
+
+  .btn-pass {
+    font-size: 16px;
+  }
+
+  input {
+    font-size: 14px;
+  }
+
+  .tile {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Conteo rápido de paso — esquina</h1>
+      <div class="small muted">Guarda: Exportar CSV • Atajos: [Espacio]=Paso • M/F/J/A</div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: controles -->
+      <section class="panel">
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+          <div>
+            <div class="small">Local / Observador</div>
+            <div style="margin-top:6px">
+              <input id="localInput" placeholder="Ej: Carrer Alcalde Tàrrega, 75" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit">
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Periodo</div>
+            <div style="margin-top:6px">
+              <input id="startTime" type="time" value="08:00" style="padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit">
+              -
+              <input id="endTime" type="time" value="08:15" style="padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit">
+            </div>
+          </div>
+        </div>
+
+        <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:12px 0">
+
+        <div class="big-buttons">
+          <button id="btnPaso" class="btn-pass" title="Contar una persona (Espacio)">Paso — <span id="countPaso">0</span></button>
+
+          <div style="display:flex;gap:10px;width:100%">
+            <button id="btnMas" class="btn-m" style="flex:1">Masculino — <span id="countM">0</span></button>
+            <button id="btnFem" class="btn-f" style="flex:1">Femenino — <span id="countF">0</span></button>
+          </div>
+
+          <div style="display:flex;gap:10px;width:100%">
+            <button id="btnJov" class="btn-j" style="flex:1">Joven — <span id="countJ">0</span></button>
+            <button id="btnAdult" class="btn-a" style="flex:1">Adulto — <span id="countA">0</span></button>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button id="btnUndo" class="btn-ghost">Deshacer último</button>
+            <button id="btnReset" class="btn-ghost" style="border-color:rgba(239,68,68,0.22);color:var(--danger)">Reiniciar todo</button>
+            <button id="btnExport" class="btn-primary">Exportar CSV</button>
+          </div>
+
+          <div class="summary">
+            <div class="tile">
+              <div class="small">Total paso</div>
+              <div class="counter" id="tilePaso">0</div>
+            </div>
+            <div class="tile">
+              <div class="small">% que se detienen</div>
+              <div class="counter" id="tileStop">0%</div>
+            </div>
+            <div class="tile">
+              <div class="small">Registro</div>
+              <div class="counter" id="tileRows">0 filas</div>
+            </div>
+          </div>
+
+          <div style="margin-top:8px" class="small muted">
+            Presiona Espacio = Paso. M = Masculino. F = Femenino. J = Joven. A = Adulto.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: tabla y log -->
+      <aside class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><strong>Registro (últimas entradas)</strong></div>
+          <div class="small muted">Click en una fila para marcar observación</div>
+        </div>
+
+        <table id="logTable" aria-live="polite">
+          <thead>
+            <tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th>Local</th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="4" id="tfootSummary" class="small muted">Sin datos</td></tr></tfoot>
+        </table>
+
+        <div style="margin-top:10px" class="actions">
+          <button id="btnMarkStop" class="btn-ghost">Marcar como detenido</button>
+          <button id="btnClearLog" class="btn-ghost">Borrar registro</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Estado
+    const state = {
+      total: 0,
+      male: 0,
+      female: 0,
+      joven: 0,
+      adulto: 0,
+      stopped: 0,
+      log: []
+    };
+
+    // Elementos
+    const el = {
+      btnPaso: document.getElementById('btnPaso'),
+      btnMas: document.getElementById('btnMas'),
+      btnFem: document.getElementById('btnFem'),
+      btnJov: document.getElementById('btnJov'),
+      btnAdult: document.getElementById('btnAdult'),
+      countPaso: document.getElementById('countPaso'),
+      countM: document.getElementById('countM'),
+      countF: document.getElementById('countF'),
+      countJ: document.getElementById('countJ'),
+      countA: document.getElementById('countA'),
+      tilePaso: document.getElementById('tilePaso'),
+      tileStop: document.getElementById('tileStop'),
+      tileRows: document.getElementById('tileRows'),
+      logTableBody: document.querySelector('#logTable tbody'),
+      tfootSummary: document.getElementById('tfootSummary'),
+      btnUndo: document.getElementById('btnUndo'),
+      btnReset: document.getElementById('btnReset'),
+      btnExport: document.getElementById('btnExport'),
+      btnMarkStop: document.getElementById('btnMarkStop'),
+      btnClearLog: document.getElementById('btnClearLog'),
+      localInput: document.getElementById('localInput'),
+      startTime: document.getElementById('startTime'),
+      endTime: document.getElementById('endTime')
+    };
+
+    // Helper: timestamp
+    function nowISO() {
+      return new Date().toISOString();
+    }
+    function timeReadable(d) {
+      const dt = new Date(d);
+      return dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    }
+
+    // Añadir registro
+    function pushEvent(type, detail="") {
+      const entry = {
+        ts: nowISO(),
+        type,
+        detail,
+        local: el.localInput.value || ""
+      };
+      state.log.push(entry);
+
+      // actualizar contadores según tipo
+      state.total++;
+      if(type==='Masculino') state.male++;
+      if(type==='Femenino') state.female++;
+      if(type==='Joven') state.joven++;
+      if(type==='Adulto') state.adulto++;
+      // if type is generic 'Paso' -> no demographic increments
+
+      render();
+    }
+
+    // Render UI
+    function render() {
+      el.countPaso.textContent = state.total;
+      el.countM.textContent = state.male;
+      el.countF.textContent = state.female;
+      el.countJ.textContent = state.joven;
+      el.countA.textContent = state.adulto;
+      el.tilePaso.textContent = state.total;
+      el.tileRows.textContent = state.log.length + " filas";
+
+      // % que se detienen
+      const pct = state.total === 0 ? 0 : Math.round((state.stopped / state.total) * 100);
+      el.tileStop.textContent = pct + "%";
+
+      // Tabla: mostrar últimas 100 filas (más recientes arriba)
+      el.logTableBody.innerHTML = '';
+      const show = state.log.slice(-200).reverse();
+      for(let i=0;i<show.length;i++){
+        const r = show[i];
+        const tr = document.createElement('tr');
+        tr.dataset.index = state.log.length - 1 - i;
+        tr.innerHTML = `<td>${timeReadable(r.ts)}</td><td>${r.type}</td><td>${r.detail || ''}</td><td class="small muted">${r.local || ''}</td>`;
+        tr.addEventListener('click', ()=> {
+          // marcar/editar observación simple
+          const newDetail = prompt('Observación/nota para esta fila:', r.detail || '');
+          if(newDetail !== null){
+            // update original log index
+            const idx = tr.dataset.index;
+            state.log[idx].detail = newDetail;
+            render();
+          }
+        });
+        el.logTableBody.appendChild(tr);
+      }
+
+      el.tfootSummary.textContent = `Totales: ${state.total} paso — M:${state.male} F:${state.female} J:${state.joven} A:${state.adulto}`;
+    }
+
+    // Acciones botones
+    el.btnPaso.addEventListener('click', ()=> { pushEvent('Paso'); });
+    el.btnMas.addEventListener('click', ()=> { pushEvent('Masculino'); });
+    el.btnFem.addEventListener('click', ()=> { pushEvent('Femenino'); });
+    el.btnJov.addEventListener('click', ()=> { pushEvent('Joven'); });
+    el.btnAdult.addEventListener('click', ()=> { pushEvent('Adulto'); });
+
+    el.btnUndo.addEventListener('click', ()=>{
+      if(state.log.length===0) return alert('No hay eventos para deshacer.');
+      const last = state.log.pop();
+      // revert counters según tipo
+      state.total = Math.max(0, state.total-1);
+      if(last.type==='Masculino') state.male = Math.max(0, state.male-1);
+      if(last.type==='Femenino') state.female = Math.max(0, state.female-1);
+      if(last.type==='Joven') state.joven = Math.max(0, state.joven-1);
+      if(last.type==='Adulto') state.adulto = Math.max(0, state.adulto-1);
+      // Si estaba marcado como detenido, no lo contabilizamos automáticamente (se marca con detail)
+      render();
+    });
+
+    el.btnReset.addEventListener('click', ()=>{
+      if(!confirm('Reiniciar todos los contadores y borrar registro?')) return;
+      state.total=0; state.male=0; state.female=0; state.joven=0; state.adulto=0; state.stopped=0; state.log=[];
+      render();
+    });
+
+    el.btnClearLog.addEventListener('click', ()=>{
+      if(!confirm('Borrar todo el registro?')) return;
+      state.log = [];
+      render();
+    });
+
+    // Marcar como detenido: añade una entrada de tipo "Detenido" y aumenta stopped
+    el.btnMarkStop.addEventListener('click', ()=>{
+      if(state.total===0) return alert('No hay paso registrado todavía.');
+      const idx = state.log.length - 1;
+      if(idx < 0) return alert('No hay fila para marcar.');
+      state.log[idx].detail = (state.log[idx].detail || '') + ' [DETENIDO]';
+      state.stopped++;
+      render();
+    });
+
+    // Export CSV
+    el.btnExport.addEventListener('click', ()=>{
+      if(state.log.length===0) return alert('No hay datos para exportar.');
+      // CSV header
+      const header = ['timestamp','hora','tipo','detalle','local','inicio_periodo','fin_periodo'];
+      const rows = [header.join(',')];
+      for(const r of state.log){
+        const ts = r.ts;
+        const hora = timeReadable(r.ts);
+        const tipo = r.type.replace(/,/g,' ');
+        const det = (r.detail || '').replace(/\n/g,' ').replace(/,/g,' ');
+        const local = (r.local || '').replace(/,/g,' ');
+        const inicio = el.startTime.value || '';
+        const fin = el.endTime.value || '';
+        rows.push([ts,hora,tipo,det,local,inicio,fin].map(x => `"${x}"`).join(','));
+      }
+      const csv = rows.join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const date = new Date().toISOString().slice(0,19).replace('T','_').replace(/:/g,'-');
+      a.href = url;
+      a.download = `conteo_paso_${date}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (ev)=>{
+      if(ev.code === 'Space'){ ev.preventDefault(); pushEvent('Paso'); }
+      if(ev.key === 'm' || ev.key === 'M'){ pushEvent('Masculino'); }
+      if(ev.key === 'f' || ev.key === 'F'){ pushEvent('Femenino'); }
+      if(ev.key === 'j' || ev.key === 'J'){ pushEvent('Joven'); }
+      if(ev.key === 'a' || ev.key === 'A'){ pushEvent('Adulto'); }
+      if(ev.key === 'z' && (ev.ctrlKey || ev.metaKey)){ // Ctrl+Z deshacer
+        ev.preventDefault(); document.getElementById('btnUndo').click();
+      }
+    });
+
+    // Inicial render
+    render();
+
+    // Guardado local (opcional) — guarda estado en localStorage cada 5s
+    setInterval(()=> {
+      try {
+        const save = {
+          state,
+          local: el.localInput.value,
+          start: el.startTime.value,
+          end: el.endTime.value
+        };
+        localStorage.setItem('conteo_paso_emp', JSON.stringify(save));
+      } catch(e){}
+    }, 5000);
+
+    // Recuperar al cargar si existe
+    window.addEventListener('load', ()=>{
+      try {
+        const saved = JSON.parse(localStorage.getItem('conteo_paso_emp') || 'null');
+        if(saved && confirm('Restaurar conteo guardado previamente?')){
+          // reasignar
+          Object.assign(state, saved.state || {});
+          el.localInput.value = saved.local || '';
+          el.startTime.value = saved.start || el.startTime.value;
+          el.endTime.value = saved.end || el.endTime.value;
+          render();
+        }
+      } catch(e){}
+    });
+
+  </script>
+</body>
+</html>
